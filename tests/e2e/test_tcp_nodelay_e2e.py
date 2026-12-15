@@ -35,7 +35,9 @@ def test_accepted_websocket_socket_has_tcp_nodelay(tornado_server, monkeypatch):
         binarize=False,
     )
     try:
-        client.connect()
+        # bound the handshake retries: without a limit a failed transport
+        # retries forever and the deadline below is never reached
+        client.connect(handshake_max_retries=2)
         deadline = time.monotonic() + 3
         while not seen and time.monotonic() < deadline:
             time.sleep(0.05)
