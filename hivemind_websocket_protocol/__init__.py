@@ -655,10 +655,27 @@ class HiveMindTornadoWebSocket(WebSocketHandler):
     def _sync_client_database(cls, db: Any) -> None:
         cls.db_sync.sync(db)
 
+    def _enable_nodelay(self) -> None:
+        """Turn Nagle's algorithm off for this connection (TCP_NODELAY).
+
+        Tornado leaves it on for a websocket. The server writes a request's
+        answer as several small frames a few milliseconds apart (the
+        transcript, then each reply message); with Nagle on, every frame after
+        the first waits for the peer's ACK of the one before it, and a peer's
+        delayed ACK makes that wait 40 ms (Linux) to 200 ms or more (embedded
+        stacks). Tornado's own documentation says to call ``set_nodelay(True)``
+        once the websocket is established.
+        """
+        try:
+            self.set_nodelay(True)
+        except Exception as exc:  # a socket that closed under us is not an error here
+            LOG.debug(f"could not set TCP_NODELAY: {type(exc).__name__}: {exc!r}")
+
     def open(self) -> None:
         """
         Handle a new client connection and perform authorization.
         """
+        self._enable_nodelay()
         self.last_pong = time.monotonic()
         self.source_ip = self._client_ip()
         auth = self.get_query_argument("authorization", None)

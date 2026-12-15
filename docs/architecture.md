@@ -21,6 +21,10 @@ manages one WebSocket connection per instance.
 
 ### `open()`
 
+0. Turn Nagle's algorithm off for the connection (`_enable_nodelay()`, `TCP_NODELAY`). Tornado
+   leaves it on for a websocket, so a small frame written right after another waits for the
+   peer's ACK (40 ms on Linux with a delayed ACK, 200 ms or more on embedded stacks). The
+   client side needs nothing: `websocket-client` sets `TCP_NODELAY` on every connection.
 1. Resolve the real client IP via `_client_ip()` (see [IP resolution](#ip-resolution-flow)).
 2. Read the `?authorization=` query parameter from the URL.
 3. Decode it with `decode_auth()` — Base64, format `name:key`. Reject with
